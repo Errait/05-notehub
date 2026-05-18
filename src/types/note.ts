@@ -1,4 +1,5 @@
-export type NoteTag = 'Todo' | 'Work' | 'Personal' | 'Meeting' | 'Shopping';
+export const VALID_TAGS = ['Todo', 'Work', 'Personal', 'Meeting', 'Shopping'] as const;
+export type NoteTag = typeof VALID_TAGS[number];
 
 export interface PostNote {
   title: string,

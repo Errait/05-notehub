@@ -1,18 +1,13 @@
-import { useDebouncedCallback } from 'use-debounce';
 import css from './SearchBox.module.css';
 
-interface SearchBarProps {
-  onText: (value: string) => void;
+interface SearchBoxProps {
+  value: string;
+  onChange: (value: string) => void;
 }
 
-export default function SearchBox({ onText }: SearchBarProps) {
-  const debouncedSearch = useDebouncedCallback(
-    (value: string) => onText(value),
-    300
-  );
-
+export default function SearchBox({ value, onChange }: SearchBoxProps) {
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    debouncedSearch(event.target.value);
+    onChange(event.target.value);
   };
 
   return (
@@ -20,6 +15,7 @@ export default function SearchBox({ onText }: SearchBarProps) {
       className={css.input}
       type="text"
       placeholder="Search notes"
+      value={value}
       onChange={handleChange}
     />
   );

@@ -1,10 +1,11 @@
 import css from './NoteForm.module.css';
 import { ErrorMessage, Field, Form, Formik, type FormikHelpers } from 'formik';
 import * as Yup from 'yup';
-import type { NoteTag, PostNote } from '../../types/note';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { type NoteTag, VALID_TAGS } from '../../types/note';
+import { createNote } from '../../services/noteService';
 
 interface NoteFormProps {
-  onSubmit: (values: PostNote) => void;
   onClose: () => void;
 }
 
@@ -26,16 +27,31 @@ const NoteFormSchema = Yup.object().shape({
     .max(50, 'Title is too long')
     .required('Title is required'),
   content: Yup.string().max(500, 'Content is too long'),
+  tag: Yup.string()
+    .oneOf([...VALID_TAGS], 'Invalid tag selected')
+    .required(),
 });
 
-export default function NoteForm({ onSubmit, onClose }: NoteFormProps) {
+export default function NoteForm({ onClose }: NoteFormProps) {
+  const queryClient = useQueryClient();
+
+  const createNoteMutation = useMutation({
+    mutationFn: createNote,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notes'] });
+      onClose();
+    },
+  });
+
   const handleSubmit = (
     data: NoteFormValues,
     actions: FormikHelpers<NoteFormValues>
   ) => {
-    onSubmit(data);
-    actions.resetForm();
-    onClose();
+    createNoteMutation.mutate(data, {
+      onSuccess: () => {
+        actions.resetForm();
+      },
+    });
   };
 
   return (
@@ -49,7 +65,7 @@ export default function NoteForm({ onSubmit, onClose }: NoteFormProps) {
           <label htmlFor="title">Title</label>
           <Field id="title" type="text" name="title" className={css.input} />
 
-          <ErrorMessage className="{css.error}" component="span" name="title" />
+          <ErrorMessage className={css.error} component="span" name="title" />
         </div>
 
         <div className={css.formGroup}>
@@ -62,11 +78,7 @@ export default function NoteForm({ onSubmit, onClose }: NoteFormProps) {
             className={css.textarea}
           />
 
-          <ErrorMessage
-            className="{css.error}"
-            component="span"
-            name="content"
-          />
+          <ErrorMessage className={css.error} component="span" name="content" />
         </div>
 
         <div className={css.formGroup}>
@@ -80,7 +92,7 @@ export default function NoteForm({ onSubmit, onClose }: NoteFormProps) {
             <option value="Shopping">Shopping</option>
           </Field>
 
-          <ErrorMessage className="{css.error}" component="span" name="tag" />
+          <ErrorMessage className={css.error} component="span" name="tag" />
         </div>
 
         <div className={css.actions}>

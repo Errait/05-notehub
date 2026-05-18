@@ -9,7 +9,7 @@ interface FetchNotesResponse {
 const myKey = import.meta.env.VITE_NOTEHUB_TOKEN;
 const BASE_URL = 'https://notehub-public.goit.study/api';
 
-const fetchNotes = async (searchWord: string, currentPage: number) => {
+const fetchNotes = async (searchWord: string, currentPage: number): Promise<FetchNotesResponse> => {
   const response = await axios.get<FetchNotesResponse>(
     `${BASE_URL}/notes`,
     {
@@ -27,8 +27,8 @@ const fetchNotes = async (searchWord: string, currentPage: number) => {
   return response.data
 }
 
-const createNote = async (newToDo: PostNote) => {
-  const response = await axios.post(
+const createNote = async (newToDo: PostNote): Promise<Note> => {
+  const response = await axios.post<Note>(
     `${BASE_URL}/notes`,
     newToDo,
     {
@@ -37,11 +37,11 @@ const createNote = async (newToDo: PostNote) => {
       }
     },
   )
-  return response.status === 204 || response.status === 200;
+  return response.data
 }
 
-const deleteNote = async (id: string) => {
-  const response = await axios.delete(
+const deleteNote = async (id: string): Promise<Note> => {
+  const response = await axios.delete<Note>(
     `${BASE_URL}/notes/${id}`,
     {
       headers: {
@@ -49,7 +49,7 @@ const deleteNote = async (id: string) => {
       }
     },
   )
-  return response.status === 204 || response.status === 200;
+  return response.data
 }
 
 export {fetchNotes, createNote, deleteNote}

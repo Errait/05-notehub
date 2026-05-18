@@ -1,69 +1,45 @@
 import css from './App.module.css';
 import { Toaster } from 'react-hot-toast';
 import { useState } from 'react';
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useDebounce } from 'use-debounce';
 
 import SearchBox from '../SearchBox/SearchBox';
 import Pagination from '../Pagination/Pagination';
 import NoteList from '../NoteList/NoteList';
 import Modal from '../Modal/Modal';
 import NoteForm from '../NoteForm/NoteForm';
-import { fetchNotes, createNote, deleteNote } from '../../services/noteService';
+import { fetchNotes } from '../../services/noteService';
 import Loader from '../Loader/Loader';
 import ErrorMessage from '../ErrorMessage/ErrorMessage';
 
-import type { PostNote } from '../../types/note';
-
 export default function App() {
-  const queryClient = useQueryClient();
-
   const [searchWord, setSearchWord] = useState<string>('');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
 
+  const [debouncedSearchWord] = useDebounce(searchWord, 300);
+
   const { data, isError, isLoading, isSuccess } = useQuery({
-    queryKey: ['notes', searchWord, currentPage],
-    queryFn: () => fetchNotes(searchWord, currentPage),
+    queryKey: ['notes', debouncedSearchWord, currentPage],
+    queryFn: () => fetchNotes(debouncedSearchWord, currentPage),
     placeholderData: keepPreviousData,
   });
 
+  const handleSearchChange = (value: string) => {
+    setSearchWord(value);
+    setCurrentPage(1);
+  };
+
   const notes = data?.notes ?? [];
   const totalPages = data?.totalPages ?? 0;
-
-  const createNoteMutation = useMutation({
-    mutationFn: createNote,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notes'] });
-      setIsModalOpen(false);
-    },
-  });
-
-  const handleCreateNote = (formData: PostNote) => {
-    createNoteMutation.mutate(formData);
-  };
-
-  const deleteNoteMutation = useMutation({
-    mutationFn: deleteNote,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notes'] });
-    },
-  });
-
-  const handleDeleteNote = (id: string) => {
-    deleteNoteMutation.mutate(id);
-  };
 
   return (
     <div className={css.app}>
       <Toaster position="top-center" reverseOrder={false} />
 
       <header className={css.toolbar}>
-        <SearchBox onText={setSearchWord} />
+        <SearchBox value={searchWord} onChange={handleSearchChange} />
 
         {isSuccess && totalPages > 1 && (
           <Pagination
@@ -78,10 +54,7 @@ export default function App() {
 
         {isModalOpen && (
           <Modal onClose={() => setIsModalOpen(false)}>
-            <NoteForm
-              onSubmit={handleCreateNote}
-              onClose={() => setIsModalOpen(false)}
-            />
+            <NoteForm onClose={() => setIsModalOpen(false)} />
           </Modal>
         )}
       </header>
@@ -90,9 +63,7 @@ export default function App() {
 
       {isLoading && <Loader />}
 
-      {!isError && !isLoading && notes.length > 0 && (
-        <NoteList notes={notes} onDelete={handleDeleteNote} />
-      )}
+      {!isError && !isLoading && notes.length > 0 && <NoteList notes={notes} />}
 
       {!isError && !isLoading && notes.length === 0 && (
         <p className={css.empty}>No notes found...</p>
